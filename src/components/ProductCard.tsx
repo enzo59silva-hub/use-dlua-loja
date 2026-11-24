@@ -31,7 +31,7 @@ export function ProductCard({ product }: { product: Product }) {
             </span>
           )}
           {showLow && !soldOut && (
-            <span className="bg-destructive px-3 py-1 text-[0.6rem] uppercase tracking-[0.18em] text-destructive-foreground">
+            <span className="bg-gray-300 px-3 py-1 text-[0.6rem] uppercase tracking-[0.18em] text-ink">
               Últimas unidades!
             </span>
           )}

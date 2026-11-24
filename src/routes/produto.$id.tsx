@@ -220,7 +220,7 @@ function ProductDetail({ product }: { product: Product }) {
           </div>
 
           {showLow && !soldOut && (
-            <p className="mt-4 inline-block bg-destructive px-3 py-1.5 text-xs uppercase tracking-[0.16em] text-destructive-foreground">
+            <p className="mt-4 inline-block bg-gray-200 px-3 py-1.5 text-xs uppercase tracking-[0.16em] text-ink">
               Últimas unidades!
               {low && ` Restam ${product.stock} de ${LOW_STOCK_THRESHOLD}`}
             </p>

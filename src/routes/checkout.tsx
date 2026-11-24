@@ -266,12 +266,18 @@ function CheckoutPage() {
         }),
       });
 
-      if (!response.ok) {
-        const err = await response.json();
-        throw new Error(err.error ?? "Erro ao criar checkout.");
+      // Só lê como JSON se a resposta for mesmo JSON (se a rota /api não existir,
+      // o servidor devolve uma página HTML e o .json() quebrava)
+      const isJson = response.headers.get("content-type")?.includes("application/json");
+      const data = isJson ? await response.json().catch(() => null) : null;
+
+      if (!response.ok || !data?.checkoutUrl) {
+        throw new Error(
+          data?.error ?? "Não foi possível iniciar o pagamento. Tente novamente em instantes.",
+        );
       }
 
-      const { checkoutUrl } = await response.json();
+      const { checkoutUrl } = data;
 
       // 3. Limpa o carrinho antes de redirecionar
       await decrementStock(items).catch(() => undefined);
