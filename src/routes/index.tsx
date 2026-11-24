@@ -91,7 +91,7 @@ function InstagramIcon({ className }: { className?: string }) {
 }
 
 const BENEFITS = [
-  { Icon: MotoIcon, title: "Enviamos para toda ", text: "Baixada Santista" },
+  { Icon: MotoIcon, title: "Enviamos para toda ", text: "Praia Grande" },
   { Icon: LockIcon, title: "Compre com segurança", text: "Dados Protegidos" },
   { Icon: CardIcon, title: "Pague como quiser", text: "Pix ou Cartões de crédito" },
 ];

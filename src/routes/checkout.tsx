@@ -1,5 +1,5 @@
 import { useState, useEffect, type ComponentType } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { Banknote, Check, CreditCard, QrCode } from "lucide-react";
 import { toast } from "sonner";
 import { useCart } from "@/lib/cart";
@@ -88,9 +88,9 @@ const PAYMENTS: {
   icon: ComponentType<{ className?: string }>;
   hint: string;
 }[] = [
-  { key: "cartao", icon: CreditCard, hint: "Em até 6x sem juros" },
-  { key: "pix", icon: QrCode, hint: "Aprovação imediata" },
-  { key: "entrega", icon: DeliveryRiderIcon, hint: "Pague quando receber" },
+  { key: "cartao", icon: CreditCard, hint: "" },
+  { key: "pix", icon: QrCode, hint: "" },
+  { key: "entrega", icon: DeliveryRiderIcon, hint: "" },
 ];
 
 const DELIVERY_OPTIONS: {
@@ -190,6 +190,7 @@ function CheckoutPage() {
   // Pega também o loading para não redirecionar antes do Firebase confirmar a sessão
   const { user, loading } = useAuth();
   const navigate = useNavigate();
+  const router = useRouter();
   const [step, setStep] = useState(0);
   const [addr, setAddr] = useState<ShippingAddress>({
     nome: "",
@@ -336,9 +337,20 @@ function CheckoutPage() {
                 />
               ))}
             </div>
-            <button type="submit" className="btn-gold mt-8 w-full sm:w-auto">
-              Continuar para pagamento
-            </button>
+            <div className="mt-8 flex gap-3">
+              <button
+                type="button"
+                onClick={() =>
+                  window.history.length > 1 ? router.history.back() : navigate({ to: "/" })
+                }
+                className="btn-outline-ink"
+              >
+                Voltar
+              </button>
+              <button type="submit" className="btn-gold flex-1 sm:flex-none">
+                Continuar para pagamento
+              </button>
+            </div>
           </form>
         )}
 
@@ -351,13 +363,13 @@ function CheckoutPage() {
                   key={key}
                   type="button"
                   onClick={() => setPayment(key)}
-                  className={`flex flex-col items-center gap-3 border p-6 text-center transition ${
+                  className={`flex min-h-10rem flex-col items-center justify-center gap-4 border p-6 text-center transition ${
                     payment === key ? "border-gold bg-secondary" : "border-border hover:border-gold"
                   }`}
                 >
-                  <Icon className="h-7 w-7 text-gold" />
+                  <Icon className="h-12 w-12 text-gold" />
                   <span className="text-sm">{PAYMENT_LABELS[key]}</span>
-                  <span className="text-xs text-muted-foreground">{hint}</span>
+                  {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
                 </button>
               ))}
             </div>
