@@ -87,10 +87,10 @@ function AccountPage() {
           <p className="eyebrow">Minha conta</p>
           <h1 className="mt-2 text-3xl">Olá, {user.displayName ?? user.email}</h1>
           <p className="mt-3 text-sm text-muted-foreground">
-            Seus pedidos aparecerão aqui assim que o checkout estiver ativo.
+            Veja os pedidos que você já fez na loja.
           </p>
           <div className="mt-8 flex justify-center gap-3">
-            <Link to="/conta/pedidos" className="btn-gold">
+            <Link to="/pedidos" className="btn-gold">
               Meus pedidos
             </Link>
             <button onClick={() => void logout()} className="btn-outline-ink">

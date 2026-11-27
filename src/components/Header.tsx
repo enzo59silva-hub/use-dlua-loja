@@ -19,7 +19,7 @@ export function Header() {
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:h-20 lg:px-8">
-        <button className="lg:hidden" onClick={() => setOpen((v) => !v)} aria-label="Abrir menu">
+        <button onClick={() => setOpen((v) => !v)} aria-label="Abrir menu">
           {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
 
@@ -73,8 +73,8 @@ export function Header() {
       </div>
 
       {open && (
-        <div className="border-t border-border bg-background px-4 py-4 lg:hidden">
-          <form onSubmit={submit} className="mb-4">
+        <div className="border-t border-border bg-background px-4 py-4 sm:px-6 lg:px-8">
+          <form onSubmit={submit} className="mb-4 lg:max-w-sm">
             <input
               value={term}
               onChange={(e) => setTerm(e.target.value)}
@@ -90,6 +90,13 @@ export function Header() {
               className="text-xs uppercase tracking-[0.18em] text-muted-foreground"
             >
               Início
+            </Link>
+            <Link
+              to="/pedidos"
+              onClick={() => setOpen(false)}
+              className="text-xs uppercase tracking-[0.18em] text-muted-foreground"
+            >
+              Meus pedidos
             </Link>
             {CATEGORIES.map((c) => (
               <Link

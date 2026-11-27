@@ -1,10 +1,10 @@
-import { useState, useEffect, type ComponentType } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { Banknote, Check, CreditCard, QrCode } from "lucide-react";
+import { Check } from "lucide-react";
 import { toast } from "sonner";
 import { useCart } from "@/lib/cart";
 import { useAuth } from "@/lib/auth";
-import { createOrder, decrementStock, setDeliveryPayment } from "@/lib/orders";
+import { createOrder, decrementStock, fetchOrdersByUser, setDeliveryPayment } from "@/lib/orders";
 import { OrderSummary } from "@/components/OrderSummary";
 import {
   DELIVERY_PAYMENT_LABELS,
@@ -33,6 +33,7 @@ export const Route = createFileRoute("/checkout")({
 });
 
 const STEPS = ["Entrega", "Pagamento", "Resumo"];
+const CHECKOUT_DRAFT_KEY = "dlua-checkout-draft";
 const inputCls =
   "w-full border border-border bg-card px-3 py-2.5 text-sm outline-none focus:border-gold";
 
@@ -51,56 +52,59 @@ const FIELDS: {
   { key: "bairro", label: "Bairro" },
 ];
 
-/** Entregador de moto com bolsa nas costas (mesmo estilo de traço do lucide). */
-function DeliveryRiderIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      {/* rodas */}
-      <circle cx="5" cy="18" r="2.5" />
-      <circle cx="19" cy="18" r="2.5" />
-      {/* moto: quadro, banco, garfo e guidão */}
-      <path d="M5 18h6.5l2.5-4.5h2" />
-      <path d="M6.5 14.5h5" />
-      <path d="M19 18l-3-7h-1.5" />
-      {/* piloto: cabeça, tronco, braço e perna */}
-      <circle cx="11.5" cy="5" r="1.5" />
-      <path d="M8.5 14L11 7.5" />
-      <path d="M11 8.5l3.5 2.5" />
-      <path d="M8.5 14l3 1.5-.5 2.5" />
-      {/* bolsa nas costas */}
-      <rect x="3.5" y="7" width="5" height="5.5" rx="1" />
-    </svg>
-  );
+/** Chave para não repetir o mesmo endereço na lista. */
+function addressKey(a: ShippingAddress) {
+  return [a.rua, a.numero, a.complemento ?? "", a.bairro].join("|").toLowerCase().trim();
 }
 
 const PAYMENTS: {
   key: PaymentMethod;
-  icon: ComponentType<{ className?: string }>;
+  image: string;
   hint: string;
 }[] = [
-  { key: "cartao", icon: CreditCard, hint: "" },
-  { key: "pix", icon: QrCode, hint: "" },
-  { key: "entrega", icon: DeliveryRiderIcon, hint: "" },
+  {
+    key: "cartao",
+    image:
+      "https://res.cloudinary.com/cmehevck/image/upload/v1795761588/WhatsApp_Image_2026-11-27_at_03.33.5.jpg",
+    hint: "",
+  },
+  {
+    key: "pix",
+    image:
+      "https://res.cloudinary.com/cmehevck/image/upload/v1795761562/WhatsApp_Image_2026-11-27_at_03.36.259.jpg",
+    hint: "",
+  },
+  {
+    key: "entrega",
+    image:
+      "https://res.cloudinary.com/cmehevck/image/upload/v1795761562/WhatsApp_Image_2026-11-27_at_03.33.50.jpg",
+    hint: "",
+  },
 ];
 
 const DELIVERY_OPTIONS: {
   key: DeliveryPaymentMethod;
-  icon: ComponentType<{ className?: string }>;
+  image: string;
   hint: string;
 }[] = [
-  { key: "cartao", icon: CreditCard, hint: "Crédito ou débito" },
-  { key: "dinheiro", icon: Banknote, hint: "Pague em espécie" },
-  { key: "pix", icon: QrCode, hint: "Pague na hora" },
+  {
+    key: "cartao",
+    image:
+      "https://res.cloudinary.com/cmehevck/image/upload/v1795761588/WhatsApp_Image_2026-11-27_at_03.33.5.jpg",
+    hint: "Crédito ou débito",
+  },
+  {
+    key: "dinheiro",
+    image:
+      "https://res.cloudinary.com/cmehevck/image/upload/v1795762474/WhatsApp_Image_2026-11-27_at_03.53.53.jpg",
+    hint: "Pague em espécie",
+  },
+  {
+    key: "pix",
+    image:
+      "https://res.cloudinary.com/cmehevck/image/upload/v1795761562/WhatsApp_Image_2026-11-27_at_03.36.259.jpg",
+    hint: "Pague na hora",
+  },
 ];
 
 /** Tela exibida depois de confirmar um pedido "Pagar na entrega". */
@@ -134,8 +138,7 @@ function DeliveryPaymentScreen({ order }: { order: Order }) {
         <p className="eyebrow">Pedido confirmado</p>
         <h1 className="mt-2 text-4xl">Recebemos seu pedido!</h1>
         <p className="mt-4 text-sm text-muted-foreground">
-          Pedido nº {order.id} · Pagamento na entrega: {DELIVERY_PAYMENT_LABELS[choice]} ·{" "}
-          {formatPrice(order.total)}
+          Pagar na entrega: {DELIVERY_PAYMENT_LABELS[choice]} · {formatPrice(order.total)}
         </p>
         <Link to="/" className="btn-gold mt-8">
           Voltar para a loja
@@ -146,8 +149,7 @@ function DeliveryPaymentScreen({ order }: { order: Order }) {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6">
-      <p className="eyebrow">Pedido nº {order.id}</p>
-      <h1 className="mt-2 text-4xl">Como você vai pagar?</h1>
+      <h1 className="text-4xl">Escolha Forma de Pagamento:</h1>
 
       <div className="mt-10 border border-border bg-card p-6 sm:p-8">
         <h2 className="text-2xl">Pagamento na entrega</h2>
@@ -155,7 +157,7 @@ function DeliveryPaymentScreen({ order }: { order: Order }) {
           Total a pagar: {formatPrice(order.total)}
         </p>
         <div className="mt-6 grid gap-4 sm:grid-cols-3">
-          {DELIVERY_OPTIONS.map(({ key, icon: Icon, hint }) => (
+          {DELIVERY_OPTIONS.map(({ key, image, hint }) => (
             <button
               key={key}
               type="button"
@@ -164,7 +166,12 @@ function DeliveryPaymentScreen({ order }: { order: Order }) {
                 choice === key ? "border-gold bg-secondary" : "border-border hover:border-gold"
               }`}
             >
-              <Icon className="h-7 w-7 text-gold" />
+              <img
+                src={image}
+                alt={DELIVERY_PAYMENT_LABELS[key]}
+                className="h-24 w-24 object-contain"
+                loading="lazy"
+              />
               <span className="text-sm">{DELIVERY_PAYMENT_LABELS[key]}</span>
               <span className="text-xs text-muted-foreground">{hint}</span>
             </button>
@@ -203,6 +210,49 @@ function CheckoutPage() {
   const [payment, setPayment] = useState<PaymentMethod | null>(null);
   const [busy, setBusy] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
+  const [restored, setRestored] = useState(false);
+
+  // Recupera o que o cliente já digitou quando a página é recarregada
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(CHECKOUT_DRAFT_KEY);
+      if (saved) {
+        const draft = JSON.parse(saved);
+        if (draft.addr) setAddr(draft.addr);
+        if (draft.payment) setPayment(draft.payment);
+        if (typeof draft.step === "number") setStep(draft.step);
+      }
+    } catch {
+      // dados antigos ou corrompidos: começa do zero
+    }
+    setRestored(true);
+  }, []);
+
+  // Salva a cada mudança (só depois de recuperar, para não apagar com valores vazios)
+  useEffect(() => {
+    if (!restored || placedOrder) return;
+    try {
+      sessionStorage.setItem(CHECKOUT_DRAFT_KEY, JSON.stringify({ addr, payment, step }));
+    } catch {
+      // armazenamento indisponível: segue sem salvar
+    }
+  }, [restored, addr, payment, step, placedOrder]);
+
+  // Ao sair do checkout (voltar ao carrinho, clicar no menu...), apaga os dados digitados.
+  // Ao recarregar (F5 / Ctrl+Shift+R) esta limpeza não roda, então os dados ficam.
+  const clearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (clearTimer.current) clearTimeout(clearTimer.current);
+    return () => {
+      clearTimer.current = setTimeout(() => {
+        try {
+          sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
+        } catch {
+          // sem acesso ao armazenamento: nada a limpar
+        }
+      }, 0);
+    };
+  }, []);
 
   // Redireciona para o login se o usuário não estiver autenticado.
   // O loading evita redirecionar enquanto o Firebase ainda está verificando a sessão.
@@ -212,8 +262,43 @@ function CheckoutPage() {
     }
   }, [user, loading, navigate]);
 
+  // Endereços de compras anteriores. Só aparece algo se o cliente já fez algum pedido.
+  const [savedAddresses, setSavedAddresses] = useState<ShippingAddress[]>([]);
+  const [showSaved, setShowSaved] = useState(false);
+  const uid = user?.uid;
+
+  useEffect(() => {
+    if (!uid) return;
+    let cancelled = false;
+    fetchOrdersByUser(uid)
+      .then((orders) => {
+        if (cancelled) return;
+        const seen = new Set<string>();
+        const list: ShippingAddress[] = [];
+        for (const order of orders) {
+          const a = order.enderecoEntrega;
+          if (!a?.rua) continue;
+          const key = addressKey(a);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          list.push(a);
+        }
+        setSavedAddresses(list.slice(0, 5));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [uid]);
+
   // Enquanto o Firebase verifica a sessão, não renderiza nada para evitar flash de conteúdo
-  if (loading) return null;
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-28 text-center text-sm text-muted-foreground">
+        Carregando…
+      </div>
+    );
+  }
 
   // Pedido "Pagar na entrega" já criado: mostra a tela de escolha do pagamento
   if (placedOrder) return <DeliveryPaymentScreen order={placedOrder} />;
@@ -252,6 +337,7 @@ function CheckoutPage() {
       if (payment === "entrega") {
         await decrementStock(items).catch(() => undefined);
         clear();
+        sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
         setPlacedOrder(order);
         return;
       }
@@ -282,6 +368,7 @@ function CheckoutPage() {
       // 3. Limpa o carrinho antes de redirecionar
       await decrementStock(items).catch(() => undefined);
       clear();
+      sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
 
       // 4. Dispara o email de confirmacao, sem await para nao travar o fluxo
       fetch("/api/send-order-email", {
@@ -330,6 +417,50 @@ function CheckoutPage() {
             }}
           >
             <h2 className="text-2xl">Dados de entrega</h2>
+
+            {savedAddresses.length > 0 && (
+              <div className="mt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowSaved((v) => !v)}
+                  className="btn-outline-ink"
+                >
+                  {showSaved ? "Ocultar endereços" : "Meus endereços cadastrados"}
+                </button>
+                {showSaved && (
+                  <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {savedAddresses.map((a) => (
+                      <li key={addressKey(a)}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAddr({
+                              nome: a.nome ?? "",
+                              telefone: a.telefone ?? "",
+                              rua: a.rua ?? "",
+                              numero: a.numero ?? "",
+                              complemento: a.complemento ?? "",
+                              bairro: a.bairro ?? "",
+                            });
+                            setShowSaved(false);
+                          }}
+                          className="w-full border border-border p-4 text-left text-sm transition hover:border-gold"
+                        >
+                          <span className="block">{a.nome}</span>
+                          <span className="block text-muted-foreground">
+                            {a.rua}, {a.numero} {a.complemento} — {a.bairro}
+                          </span>
+                          <span className="mt-2 block text-xs uppercase tracking-[0.16em] text-gold">
+                            Usar este endereço
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               {FIELDS.map((f) => (
                 <input
@@ -364,7 +495,7 @@ function CheckoutPage() {
           <div>
             <h2 className="text-2xl">Forma de pagamento</h2>
             <div className="mt-6 grid gap-4 sm:grid-cols-3">
-              {PAYMENTS.map(({ key, icon: Icon, hint }) => (
+              {PAYMENTS.map(({ key, image, hint }) => (
                 <button
                   key={key}
                   type="button"
@@ -373,7 +504,12 @@ function CheckoutPage() {
                     payment === key ? "border-gold bg-secondary" : "border-border hover:border-gold"
                   }`}
                 >
-                  <Icon className="h-12 w-12 text-gold" />
+                  <img
+                    src={image}
+                    alt={PAYMENT_LABELS[key]}
+                    className="h-24 w-24 object-contain"
+                    loading="lazy"
+                  />
                   <span className="text-sm">{PAYMENT_LABELS[key]}</span>
                   {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
                 </button>

@@ -57,4 +57,5 @@ export const COLLECTIONS = {
   orders: "orders",
   users: "users",
   coupons: "coupons",
+  reviews: "reviews",
 } as const;

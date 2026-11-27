@@ -15,6 +15,7 @@ import { Route as BuscaRouteImport } from './routes/busca'
 import { Route as CarrinhoRouteImport } from './routes/carrinho'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ContaRouteImport } from './routes/conta'
+import { Route as PedidosRouteImport } from './routes/pedidos'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as RastreamentoRouteImport } from './routes/rastreamento'
 import { Route as SobreRouteImport } from './routes/sobre'
@@ -25,7 +26,6 @@ import { Route as AdminPedidosRouteImport } from './routes/admin.pedidos'
 import { Route as AdminProdutosRouteImport } from './routes/admin.produtos'
 import { Route as AdminUsuariosRouteImport } from './routes/admin.usuarios'
 import { Route as CategoriaSlugRouteImport } from './routes/categoria.$slug'
-import { Route as ContaPedidosRouteImport } from './routes/conta_.pedidos'
 import { Route as PedidoConfirmacaoRouteImport } from './routes/pedido.confirmacao'
 import { Route as ProdutoIdRouteImport } from './routes/produto.$id'
 
@@ -57,6 +57,11 @@ const CheckoutRoute = CheckoutRouteImport.update({
 const ContaRoute = ContaRouteImport.update({
   id: '/conta',
   path: '/conta',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PedidosRoute = PedidosRouteImport.update({
+  id: '/pedidos',
+  path: '/pedidos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacidadeRoute = PrivacidadeRouteImport.update({
@@ -109,11 +114,6 @@ const CategoriaSlugRoute = CategoriaSlugRouteImport.update({
   path: '/categoria/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ContaPedidosRoute = ContaPedidosRouteImport.update({
-  id: '/conta_/pedidos',
-  path: '/conta/pedidos',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PedidoConfirmacaoRoute = PedidoConfirmacaoRouteImport.update({
   id: '/pedido/confirmacao',
   path: '/pedido/confirmacao',
@@ -132,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/carrinho': typeof CarrinhoRoute
   '/checkout': typeof CheckoutRoute
   '/conta': typeof ContaRoute
+  '/pedidos': typeof PedidosRoute
   '/privacidade': typeof PrivacidadeRoute
   '/rastreamento': typeof RastreamentoRoute
   '/sobre': typeof SobreRoute
@@ -142,7 +143,6 @@ export interface FileRoutesByFullPath {
   '/admin/produtos': typeof AdminProdutosRoute
   '/admin/usuarios': typeof AdminUsuariosRoute
   '/categoria/$slug': typeof CategoriaSlugRoute
-  '/conta/pedidos': typeof ContaPedidosRoute
   '/pedido/confirmacao': typeof PedidoConfirmacaoRoute
   '/produto/$id': typeof ProdutoIdRoute
 }
@@ -153,6 +153,7 @@ export interface FileRoutesByTo {
   '/carrinho': typeof CarrinhoRoute
   '/checkout': typeof CheckoutRoute
   '/conta': typeof ContaRoute
+  '/pedidos': typeof PedidosRoute
   '/privacidade': typeof PrivacidadeRoute
   '/rastreamento': typeof RastreamentoRoute
   '/sobre': typeof SobreRoute
@@ -163,7 +164,6 @@ export interface FileRoutesByTo {
   '/admin/produtos': typeof AdminProdutosRoute
   '/admin/usuarios': typeof AdminUsuariosRoute
   '/categoria/$slug': typeof CategoriaSlugRoute
-  '/conta/pedidos': typeof ContaPedidosRoute
   '/pedido/confirmacao': typeof PedidoConfirmacaoRoute
   '/produto/$id': typeof ProdutoIdRoute
 }
@@ -175,6 +175,7 @@ export interface FileRoutesById {
   '/carrinho': typeof CarrinhoRoute
   '/checkout': typeof CheckoutRoute
   '/conta': typeof ContaRoute
+  '/pedidos': typeof PedidosRoute
   '/privacidade': typeof PrivacidadeRoute
   '/rastreamento': typeof RastreamentoRoute
   '/sobre': typeof SobreRoute
@@ -185,7 +186,6 @@ export interface FileRoutesById {
   '/admin/produtos': typeof AdminProdutosRoute
   '/admin/usuarios': typeof AdminUsuariosRoute
   '/categoria/$slug': typeof CategoriaSlugRoute
-  '/conta_/pedidos': typeof ContaPedidosRoute
   '/pedido/confirmacao': typeof PedidoConfirmacaoRoute
   '/produto/$id': typeof ProdutoIdRoute
 }
@@ -198,6 +198,7 @@ export interface FileRouteTypes {
     | '/carrinho'
     | '/checkout'
     | '/conta'
+    | '/pedidos'
     | '/privacidade'
     | '/rastreamento'
     | '/sobre'
@@ -208,7 +209,6 @@ export interface FileRouteTypes {
     | '/admin/produtos'
     | '/admin/usuarios'
     | '/categoria/$slug'
-    | '/conta/pedidos'
     | '/pedido/confirmacao'
     | '/produto/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -219,6 +219,7 @@ export interface FileRouteTypes {
     | '/carrinho'
     | '/checkout'
     | '/conta'
+    | '/pedidos'
     | '/privacidade'
     | '/rastreamento'
     | '/sobre'
@@ -229,7 +230,6 @@ export interface FileRouteTypes {
     | '/admin/produtos'
     | '/admin/usuarios'
     | '/categoria/$slug'
-    | '/conta/pedidos'
     | '/pedido/confirmacao'
     | '/produto/$id'
   id:
@@ -240,6 +240,7 @@ export interface FileRouteTypes {
     | '/carrinho'
     | '/checkout'
     | '/conta'
+    | '/pedidos'
     | '/privacidade'
     | '/rastreamento'
     | '/sobre'
@@ -250,7 +251,6 @@ export interface FileRouteTypes {
     | '/admin/produtos'
     | '/admin/usuarios'
     | '/categoria/$slug'
-    | '/conta_/pedidos'
     | '/pedido/confirmacao'
     | '/produto/$id'
   fileRoutesById: FileRoutesById
@@ -262,13 +262,13 @@ export interface RootRouteChildren {
   CarrinhoRoute: typeof CarrinhoRoute
   CheckoutRoute: typeof CheckoutRoute
   ContaRoute: typeof ContaRoute
+  PedidosRoute: typeof PedidosRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
   RastreamentoRoute: typeof RastreamentoRoute
   SobreRoute: typeof SobreRoute
   SuporteRoute: typeof SuporteRoute
   TermosRoute: typeof TermosRoute
   CategoriaSlugRoute: typeof CategoriaSlugRoute
-  ContaPedidosRoute: typeof ContaPedidosRoute
   PedidoConfirmacaoRoute: typeof PedidoConfirmacaoRoute
   ProdutoIdRoute: typeof ProdutoIdRoute
 }
@@ -315,6 +315,13 @@ declare module '@tanstack/react-router' {
       path: '/conta'
       fullPath: '/conta'
       preLoaderRoute: typeof ContaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pedidos': {
+      id: '/pedidos'
+      path: '/pedidos'
+      fullPath: '/pedidos'
+      preLoaderRoute: typeof PedidosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacidade': {
@@ -387,13 +394,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CategoriaSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/conta_/pedidos': {
-      id: '/conta_/pedidos'
-      path: '/conta/pedidos'
-      fullPath: '/conta/pedidos'
-      preLoaderRoute: typeof ContaPedidosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/pedido/confirmacao': {
       id: '/pedido/confirmacao'
       path: '/pedido/confirmacao'
@@ -434,13 +434,13 @@ const rootRouteChildren: RootRouteChildren = {
   CarrinhoRoute: CarrinhoRoute,
   CheckoutRoute: CheckoutRoute,
   ContaRoute: ContaRoute,
+  PedidosRoute: PedidosRoute,
   PrivacidadeRoute: PrivacidadeRoute,
   RastreamentoRoute: RastreamentoRoute,
   SobreRoute: SobreRoute,
   SuporteRoute: SuporteRoute,
   TermosRoute: TermosRoute,
   CategoriaSlugRoute: CategoriaSlugRoute,
-  ContaPedidosRoute: ContaPedidosRoute,
   PedidoConfirmacaoRoute: PedidoConfirmacaoRoute,
   ProdutoIdRoute: ProdutoIdRoute,
 }
