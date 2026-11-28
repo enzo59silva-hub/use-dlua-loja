@@ -107,16 +107,30 @@ const DELIVERY_OPTIONS: {
   },
 ];
 
-/** Tela exibida depois de confirmar um pedido "Pagar na entrega". */
-function DeliveryPaymentScreen({ order }: { order: Order }) {
+/** Tela do "Pagar na entrega". O pedido só é criado quando o cliente clica em "Finalizar". */
+function DeliveryPaymentScreen({
+  total,
+  onCreateOrder,
+  onSuccess,
+  onBack,
+}: {
+  total: number;
+  onCreateOrder: () => Promise<Order>;
+  onSuccess: () => void;
+  onBack: () => void;
+}) {
   const [choice, setChoice] = useState<DeliveryPaymentMethod | null>(null);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
+  const [placed, setPlaced] = useState<Order | null>(null);
+  // Guarda o pedido criado, para não duplicar se a tentativa falhar depois de criá-lo
+  const orderRef = useRef<Order | null>(null);
 
   async function finish() {
     if (!choice) return;
     setBusy(true);
     try {
+      const order = orderRef.current ?? (await onCreateOrder());
+      orderRef.current = order;
       await setDeliveryPayment(order.id, choice);
       // Email de confirmacao, sem await para nao travar o fluxo
       fetch("/api/send-order-email", {
@@ -124,21 +138,23 @@ function DeliveryPaymentScreen({ order }: { order: Order }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ orderId: order.id }),
       }).catch(() => undefined);
-      setDone(true);
+      setPlaced(order);
+      // Esvazia a sacola e apaga o rascunho do checkout
+      onSuccess();
     } catch {
-      toast.error("Nao foi possivel salvar a forma de pagamento. Tente novamente.");
+      toast.error("Nao foi possivel finalizar o pedido. Tente novamente.");
     } finally {
       setBusy(false);
     }
   }
 
-  if (done && choice) {
+  if (placed && choice) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-28 text-center">
         <p className="eyebrow">Pedido confirmado</p>
         <h1 className="mt-2 text-4xl">Recebemos seu pedido!</h1>
         <p className="mt-4 text-sm text-muted-foreground">
-          Pagar na entrega: {DELIVERY_PAYMENT_LABELS[choice]} · {formatPrice(order.total)}
+          Pagar na entrega: {DELIVERY_PAYMENT_LABELS[choice]} · {formatPrice(placed.total)}
         </p>
         <Link to="/" className="btn-gold mt-8">
           Voltar para a loja
@@ -153,9 +169,7 @@ function DeliveryPaymentScreen({ order }: { order: Order }) {
 
       <div className="mt-10 border border-border bg-card p-6 sm:p-8">
         <h2 className="text-2xl">Pagamento na entrega</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Total a pagar: {formatPrice(order.total)}
-        </p>
+        <p className="mt-2 text-sm text-muted-foreground">Total a pagar: {formatPrice(total)}</p>
         <div className="mt-6 grid gap-4 sm:grid-cols-3">
           {DELIVERY_OPTIONS.map(({ key, image, hint }) => (
             <button
@@ -177,11 +191,14 @@ function DeliveryPaymentScreen({ order }: { order: Order }) {
             </button>
           ))}
         </div>
-        <div className="mt-8">
+        <div className="mt-8 flex gap-3">
+          <button type="button" onClick={onBack} disabled={busy} className="btn-outline-ink">
+            Voltar
+          </button>
           <button
             disabled={!choice || busy}
             onClick={() => void finish()}
-            className="btn-gold w-full sm:w-auto"
+            className="btn-gold flex-1 sm:flex-none"
           >
             {busy ? "Salvando…" : "Finalizar"}
           </button>
@@ -209,7 +226,7 @@ function CheckoutPage() {
   });
   const [payment, setPayment] = useState<PaymentMethod | null>(null);
   const [busy, setBusy] = useState(false);
-  const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
+  const [deliveryStage, setDeliveryStage] = useState(false);
   const [restored, setRestored] = useState(false);
 
   // Recupera o que o cliente já digitou quando a página é recarregada
@@ -230,13 +247,13 @@ function CheckoutPage() {
 
   // Salva a cada mudança (só depois de recuperar, para não apagar com valores vazios)
   useEffect(() => {
-    if (!restored || placedOrder) return;
+    if (!restored) return;
     try {
       sessionStorage.setItem(CHECKOUT_DRAFT_KEY, JSON.stringify({ addr, payment, step }));
     } catch {
       // armazenamento indisponível: segue sem salvar
     }
-  }, [restored, addr, payment, step, placedOrder]);
+  }, [restored, addr, payment, step]);
 
   // Ao sair do checkout (voltar ao carrinho, clicar no menu...), apaga os dados digitados.
   // Ao recarregar (F5 / Ctrl+Shift+R) esta limpeza não roda, então os dados ficam.
@@ -300,8 +317,40 @@ function CheckoutPage() {
     );
   }
 
-  // Pedido "Pagar na entrega" já criado: mostra a tela de escolha do pagamento
-  if (placedOrder) return <DeliveryPaymentScreen order={placedOrder} />;
+  // Pagar na entrega: o pedido só é criado quando o cliente clica em "Finalizar"
+  async function createDeliveryOrder() {
+    const order = await createOrder({
+      usuarioId: user?.uid ?? null,
+      usuarioEmail: user?.email ?? null,
+      itens: items,
+      subtotal,
+      desconto: discount,
+      taxaEntrega: SHIPPING_FEE,
+      total: totalComTaxa,
+      cupom: coupon?.code ?? null,
+      enderecoEntrega: addr,
+      formaPagamento: "entrega",
+    });
+    await decrementStock(items).catch(() => undefined);
+    return order;
+  }
+
+  // Depois de finalizar: esvazia a sacola e apaga o rascunho do checkout
+  function finishDeliveryOrder() {
+    clear();
+    sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
+  }
+
+  if (deliveryStage) {
+    return (
+      <DeliveryPaymentScreen
+        total={totalComTaxa}
+        onCreateOrder={createDeliveryOrder}
+        onSuccess={finishDeliveryOrder}
+        onBack={() => setDeliveryStage(false)}
+      />
+    );
+  }
 
   if (items.length === 0 && !busy) {
     return (
@@ -316,6 +365,13 @@ function CheckoutPage() {
 
   async function confirm() {
     if (!payment) return;
+
+    // Pagar na entrega: só abre a tela de escolha; o pedido é criado no "Finalizar"
+    if (payment === "entrega") {
+      setDeliveryStage(true);
+      return;
+    }
+
     setBusy(true);
     try {
       // 1. Cria o pedido no Firestore com status pending
@@ -331,16 +387,6 @@ function CheckoutPage() {
         enderecoEntrega: addr,
         formaPagamento: payment,
       });
-
-      // Pagar na entrega: nao passa pelo Mercado Pago. Baixa o estoque, limpa a
-      // sacola e abre a tela onde o cliente escolhe como vai pagar ao receber.
-      if (payment === "entrega") {
-        await decrementStock(items).catch(() => undefined);
-        clear();
-        sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
-        setPlacedOrder(order);
-        return;
-      }
 
       // 2. Chama a Vercel Function para criar a preferencia no Mercado Pago
       const response = await fetch("/api/create-checkout", {
@@ -418,8 +464,22 @@ function CheckoutPage() {
           >
             <h2 className="text-2xl">Dados de entrega</h2>
 
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              {FIELDS.map((f) => (
+                <input
+                  key={f.key}
+                  type={f.type ?? "text"}
+                  placeholder={f.label + (f.optional ? " (opcional)" : "")}
+                  required={!f.optional}
+                  value={addr[f.key] ?? ""}
+                  onChange={(e) => setAddr({ ...addr, [f.key]: e.target.value })}
+                  className={`${inputCls} ${f.span ? "sm:col-span-2" : ""}`}
+                />
+              ))}
+            </div>
+
             {savedAddresses.length > 0 && (
-              <div className="mt-4">
+              <div className="mt-6">
                 <button
                   type="button"
                   onClick={() => setShowSaved((v) => !v)}
@@ -461,19 +521,6 @@ function CheckoutPage() {
               </div>
             )}
 
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
-              {FIELDS.map((f) => (
-                <input
-                  key={f.key}
-                  type={f.type ?? "text"}
-                  placeholder={f.label + (f.optional ? " (opcional)" : "")}
-                  required={!f.optional}
-                  value={addr[f.key] ?? ""}
-                  onChange={(e) => setAddr({ ...addr, [f.key]: e.target.value })}
-                  className={`${inputCls} ${f.span ? "sm:col-span-2" : ""}`}
-                />
-              ))}
-            </div>
             <div className="mt-8 flex gap-3">
               <button
                 type="button"

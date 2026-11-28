@@ -80,7 +80,7 @@ export function ReviewsSection() {
   }
 
   return (
-    <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
+    <section className="mx-auto max-w-7xl px-4 pb-0 sm:px-6 lg:px-8">
       <div className="mb-8">
         <p className="eyebrow">Avaliações</p>
         <h2 className="mt-2 text-3xl">O que dizem nossas clientes</h2>

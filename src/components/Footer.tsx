@@ -4,7 +4,7 @@ import { CATEGORIES } from "@/lib/types";
 
 export function Footer() {
   return (
-    <footer className="mt-24 border-t border-border bg-secondary/60">
+    <footer className="mt-12 border-t border-border bg-secondary/60">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-4 lg:px-8">
         <div>
           <span className="brand-wordmark text-lg">Use D&apos;lua</span>

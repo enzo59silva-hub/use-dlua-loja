@@ -219,6 +219,7 @@ function ProductForm({
   const [bestSeller, setBestSeller] = useState(initial.bestSeller ?? false);
   const [launch, setLaunch] = useState(initial.launch ?? false);
   const [combo, setCombo] = useState(initial.combo ?? false);
+  const [biquini, setBiquini] = useState(initial.biquini ?? false);
   const [lowStockBadge, setLowStockBadge] = useState(
     initial.lowStockBadge ?? (initial.stock !== undefined && isLowStock(initial.stock)),
   );
@@ -279,6 +280,7 @@ function ProductForm({
         bestSeller,
         launch,
         combo,
+        biquini,
         lowStockBadge,
         promoBadge,
         soldOut,
@@ -473,6 +475,20 @@ function ProductForm({
           />
           <label htmlFor="combo" className="text-sm">
             Combo (aparece na seção "Combos calcinhas" da home)
+          </label>
+        </div>
+
+        {/* Biquínis */}
+        <div className="flex items-center gap-3">
+          <input
+            id="biquini"
+            type="checkbox"
+            checked={biquini}
+            onChange={(e) => setBiquini(e.target.checked)}
+            className="h-4 w-4"
+          />
+          <label htmlFor="biquini" className="text-sm">
+            Biquínis (aparece na seção "Biquínis" da home)
           </label>
         </div>
 

@@ -37,6 +37,8 @@ export type Product = {
   launch?: boolean;
   /** Aparece na seção "Combos calcinhas" da home. */
   combo?: boolean;
+  /** Aparece na seção "Biquínis" da home. */
+  biquini?: boolean;
   /** Mostra a etiqueta vermelha "Últimas unidades". Se vazio, segue o estoque. */
   lowStockBadge?: boolean;
   /** Mostra a etiqueta preta "Promoção". Se vazio, segue o preço promocional. */

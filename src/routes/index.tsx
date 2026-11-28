@@ -207,6 +207,7 @@ function Home() {
     .slice(0, 8);
   const maisVendidos = products.filter((p) => p.bestSeller).slice(0, 8);
   const combosCalcinhas = products.filter((p) => p.combo).slice(0, 8);
+  const biquinis = products.filter((p) => p.biquini).slice(0, 8);
   return (
     <div>
       {/* Banner principal — substitua pela sua imagem */}
@@ -386,6 +387,20 @@ function Home() {
           </span>
         </a>
       </section>
+
+      {biquinis.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
+          <div className="mb-8">
+            <p className="eyebrow">Para o verão</p>
+            <h2 className="mt-2 text-3xl">Biquínis</h2>
+          </div>
+          {isLoading ? (
+            <div className="min-h-80" aria-hidden="true" />
+          ) : (
+            <ProductGrid products={biquinis} carousel />
+          )}
+        </section>
+      )}
 
       <ReviewsSection />
     </div>
